@@ -5,6 +5,7 @@ services:
 
 variables:
   DOCKER_DRIVER: overlay2
+  IMAGE_NAME: my-nodejs-app:${CI_COMMIT_SHA}
 
 stages:
   - build
@@ -15,7 +16,12 @@ stages:
 build:
   stage: build
   script:
-    - docker build -t my-nodejs-app:${CI_COMMIT_SHA} .
+    - docker build -t $IMAGE_NAME .
+    - docker tag $IMAGE_NAME $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+  artifacts:
+    paths:
+      - .docker/image.tar
+    expire_in: 1 hour
   only:
     - branches
 
@@ -23,7 +29,10 @@ build:
 test:
   stage: test
   script:
-    - docker run --rm my-nodejs-app:${CI_COMMIT_SHA} npm test
+    - docker load -i .docker/image.tar
+    - docker run --rm $IMAGE_NAME npm test
+  dependencies:
+    - build
   only:
     - branches
 # Stage 3: Deploy the Docker image
@@ -31,7 +40,8 @@ test:
 #   stage: deploy
 #   script:
 #     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
-#     - docker tag my-nodejs-app:${CI_COMMIT_SHA} $CI_REGISTRY_IMAGE:latest
+#     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+#     - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA $CI_REGISTRY_IMAGE:latest
 #     - docker push $CI_REGISTRY_IMAGE:latest
 #   only:
 #     - master
