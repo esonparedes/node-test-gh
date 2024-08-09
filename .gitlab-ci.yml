@@ -16,8 +16,9 @@ stages:
 build:
   stage: build
   script:
+    - mkdir -p .docker
     - docker build -t $IMAGE_NAME .
-    - docker tag $IMAGE_NAME $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker save $IMAGE_NAME -o .docker/image.tar
   artifacts:
     paths:
       - .docker/image.tar
